@@ -10,7 +10,7 @@ bl_info = {
     "author": "URage",
     "version": (1, 1, 0),
     "blender": (4, 2, 0),
-    "location": "View3D > Sidebar > Recreator, File > Export > Recreation Script (.py)",
+    "location": "View3D > Sidebar > URage, File > Export > Recreation Script (.py)",
     "description": "Export objects as a Python script that recreates them in any Blender",
     "doc_url": "https://urage.net",
     "category": "Import-Export",

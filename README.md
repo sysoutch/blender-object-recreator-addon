@@ -6,7 +6,7 @@ Turns objects into a **standalone Python script that rebuilds them in any Blende
 one `.py` file, keep a scene in version control as code, paste objects into a chat or a bug report,
 or move work between Blender versions. The script needs nothing but Blender itself.
 
-<img src="docs/panel.png" alt="Sidebar panel" width="245"> <img src="docs/panel_german.png" alt="Sidebar panel in German" width="245">
+![Object Recreator in the URage tab of the 3D viewport sidebar](docs/overview.png)
 
 ## What it keeps
 
@@ -32,9 +32,13 @@ The add-on also installs on older setups as a legacy add-on (*Add-ons › Instal
 
 ## Use
 
-Open the sidebar (**N**) in the 3D viewport and pick the **Recreator** tab.
+Open the sidebar (**N**) in the 3D viewport and pick the **URage** tab (the *Object Recreator* panel).
 
-1. **Export** – what goes into the script: *Selected*, *Visible*, the active *Collection*, or the whole *Scene*.
+| After an export | Packed format | German interface | File › Export options |
+|---|---|---|---|
+| <img src="docs/panel.png" alt="Panel after a Compact export" width="200"> | <img src="docs/panel_packed.png" alt="Panel after a Packed export" width="200"> | <img src="docs/panel_german.png" alt="Panel in German" width="200"> | <img src="docs/file_browser.png" alt="Options in the export file browser" width="200"> |
+
+1. **Scope** – what goes into the script: *Selected*, *Visible*, the active *Collection*, or the whole *Scene*.
    With **Dependencies** on, objects the chosen ones need are added automatically (modifier and constraint
    targets, armatures, bevel objects, instanced collections, bone shapes).
 2. Pick what to keep. **Modifiers** and **Sharp Edges** (and everything else) are on by default.
@@ -46,6 +50,10 @@ Open the sidebar (**N**) in the 3D viewport and pick the **Recreator** tab.
 
 The box under the buttons shows what was exported, the file size and any warnings (things a script
 cannot rebuild, such as simulation caches or bound mesh-deform data).
+
+*Test in New Scene* rebuilds everything in a scene called *Recreator Test* and selects the result:
+
+![The test scene rebuilt by the generated script](docs/test_scene.png)
 
 ### Running a script
 

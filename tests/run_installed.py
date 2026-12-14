@@ -165,6 +165,12 @@ def menus():
     return "File > Export entry registered"
 
 
+def sidebar_tab():
+    panel = bpy.types.VIEW3D_PT_object_recreator
+    assert panel.bl_category == "URage" and panel.bl_region_type == "UI", panel.bl_category
+    return "panel in the %s sidebar tab" % panel.bl_category
+
+
 def disable_enable():
     bpy.ops.preferences.addon_disable(module=PACKAGE)
     assert not hasattr(bpy.types.Scene, "object_recreator")
@@ -179,7 +185,7 @@ for name, function in [("enabled", enabled), ("defaults", defaults), ("export_fi
                        ("run_file", run_file), ("packed_round_trip", packed_round_trip),
                        ("nothing_selected", nothing_selected),
                        ("reset_options", reset_options), ("api_import", api_import),
-                       ("translations", translations), ("menus", menus),
+                       ("translations", translations), ("menus", menus), ("sidebar_tab", sidebar_tab),
                        ("disable_enable", disable_enable)]:
     check(name, function)
 

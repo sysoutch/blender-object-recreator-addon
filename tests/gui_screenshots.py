@@ -19,7 +19,7 @@ SHADER_WAIT_SECONDS = 8.0
 
 import object_recreator  # noqa: E402
 import scene_builder  # noqa: E402
-from object_recreator import ui  # noqa: E402
+from object_recreator import constants, ui  # noqa: E402
 
 os.makedirs(SHOTS, exist_ok=True)
 
@@ -46,7 +46,7 @@ def _prepare_view(shading="MATERIAL"):
     space.shading.type = shading
     region = next(r for r in area.regions if r.type == "UI")
     try:
-        region.active_panel_category = "Recreator"
+        region.active_panel_category = constants.SIDEBAR_CATEGORY
     except Exception as exc:
         print("could not switch sidebar tab:", exc)
     window_region = next(r for r in area.regions if r.type == "WINDOW")

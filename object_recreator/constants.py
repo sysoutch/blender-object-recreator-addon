@@ -7,7 +7,7 @@ WEBSITE = "https://urage.net"
 
 # Operator id prefix (bpy.ops.object_recreator.*) and sidebar tab.
 OPERATOR_PREFIX = "object_recreator"
-SIDEBAR_CATEGORY = "Recreator"
+SIDEBAR_CATEGORY = "URage"
 
 DEFAULT_FILENAME = "recreate_{name}.py"
 DEFAULT_TEXT_NAME = "recreate_{name}.py"

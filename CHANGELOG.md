@@ -11,6 +11,8 @@ Smaller scripts.
 - New *Packed* format: the build code and all geometry are compressed together with lzma into one block,
   while the header, `SETTINGS` and `main()` stay readable (test scene: 42 KB, from 213 KB).
 - The *Arrays* option is now called *Format*.
+- The panel now lives in the **URage** sidebar tab, together with the other URage add-ons.
+- README with screenshots.
 
 ## 1.0.0 – 2026-12-14
 
