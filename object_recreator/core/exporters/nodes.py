@@ -137,9 +137,10 @@ def _write_nodes(ctx, tree):
         w.line("_place(n[%d], %s, %s, %s)" % (index, parent, ctx.v(tuple(node.location)), width))
 
     for index, node in enumerate(nodes):
-        _write_nested(ctx, index, node)
-        inputs = _socket_defaults(ctx, node.inputs)
-        outputs = _socket_defaults(ctx, node.outputs)
+        base = ctx.baseline(node)
+        _write_nested(ctx, index, node, base)
+        inputs = _socket_defaults(ctx, node.inputs, _nested(base, "inputs"))
+        outputs = _socket_defaults(ctx, node.outputs, _nested(base, "outputs"))
         if inputs or outputs:
             w.line("_defaults(n[%d], [" % index)
             w.depth += 1
@@ -195,44 +196,67 @@ def _dynamic_items(ctx, collection):
     return entries
 
 
-def _write_nested(ctx, index, node):
+def _write_nested(ctx, index, node, base):
     w = ctx.w
     ramp = getattr(node, "color_ramp", None)
     if isinstance(ramp, bpy.types.ColorRamp):
         elements = [(element.position, tuple(element.color)) for element in ramp.elements]
         w.line("_ramp(n[%d].color_ramp, %s, %s)" % (
-            index, ctx.dict_code(dump(ramp, ctx, skip={"elements"})), ctx.v(elements)))
+            index, ctx.dict_code(dump(ramp, ctx, skip={"elements"}, base=_nested(base, "color_ramp"))),
+            ctx.v(elements)))
     mapping = getattr(node, "mapping", None)
     if isinstance(mapping, bpy.types.CurveMapping):
         curves = [[(tuple(point.location), point.handle_type) for point in curve.points]
                   for curve in mapping.curves]
         w.line("_curve_map(n[%d].mapping, %s, %s)" % (
-            index, ctx.dict_code(dump(mapping, ctx, skip={"curves"})), ctx.v(curves)))
+            index, ctx.dict_code(dump(mapping, ctx, skip={"curves"}, base=_nested(base, "mapping"))),
+            ctx.v(curves)))
     image_user = getattr(node, "image_user", None)
     if isinstance(image_user, bpy.types.ImageUser):
-        w.line("_props(n[%d].image_user, %s)" % (index, ctx.dict_code(dump(image_user, ctx))))
+        props = dump(image_user, ctx, base=_nested(base, "image_user"))
+        if props or base is None:
+            w.line("_props(n[%d].image_user, %s)" % (index, ctx.dict_code(props)))
 
 
-def _socket_defaults(ctx, sockets):
+def _nested(base, attribute):
+    return getattr(base, attribute, None) if base is not None else None
+
+
+def _socket_code(ctx, socket):
+    """``(value code, hidden)`` of a socket; code is "None" without a value."""
+    code = "None"
+    if hasattr(socket, "default_value"):
+        try:
+            value = socket.default_value
+        except Exception:
+            value = None
+        if isinstance(value, bpy.types.ID):
+            code = ctx.ref(value) or "None"
+        elif value is not None:
+            try:
+                code = ctx.v(value)
+            except TypeError:
+                code = "None"
+    return code, bool(getattr(socket, "hide", False))
+
+
+def _socket_defaults(ctx, sockets, base_sockets=None):
+    """Socket values and hide flags; those equal to the baseline node's are left out."""
+    base = {}
+    if base_sockets is not None:
+        for socket in base_sockets:
+            try:
+                base[(socket.identifier, socket.bl_idname)] = _socket_code(ctx, socket)
+            except Exception:
+                continue
     entries = []
     for index, socket in enumerate(sockets):
         if socket.bl_idname == VIRTUAL_SOCKET:
             continue
-        code = "None"
-        if hasattr(socket, "default_value"):
-            try:
-                value = socket.default_value
-            except Exception:
-                value = None
-            if isinstance(value, bpy.types.ID):
-                code = ctx.ref(value) or "None"
-            elif value is not None:
-                try:
-                    code = ctx.v(value)
-                except TypeError:
-                    code = "None"
-        hide = bool(getattr(socket, "hide", False))
+        code, hide = _socket_code(ctx, socket)
         if code == "None" and not hide:
+            continue
+        if base.get((socket.identifier, socket.bl_idname)) == (code, hide):
             continue
         entries.append("(%r, %d, %r, %s, %r)" % (socket.identifier, index, socket.name, code, hide))
     return entries

@@ -89,7 +89,9 @@ STRINGS = {
                      "Incrustar empaquetadas"),
     "Embed All": ("Alle einbetten", "Tout intégrer", "Incorpora tutte", "Incrustar todas"),
     # script options
-    "Arrays": ("Arrays", "Tableaux", "Array", "Arreglos"),
+    "Format": ("Format", "Format", "Formato", "Formato"),
+    "Packed": ("Gepackt", "Compressé", "Compresso", "Comprimido"),
+    "Skip Defaults": ("Nur Änderungen", "Omettre défauts", "Solo modifiche", "Solo cambios"),
     "Compact": ("Kompakt", "Compact", "Compatto", "Compacto"),
     "Readable": ("Lesbar", "Lisible", "Leggibile", "Legible"),
     "Float Decimals": ("Dezimalen", "Décimales", "Decimali", "Decimales"),

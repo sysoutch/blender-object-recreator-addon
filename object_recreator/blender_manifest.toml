@@ -1,7 +1,7 @@
-schema_version = "1.0.0"
+schema_version = "1.1.0"
 
 id = "object_recreator"
-version = "1.0.0"
+version = "1.1.0"
 name = "Object Recreator"
 tagline = "Save objects as a Python script that rebuilds them anywhere"
 maintainer = "URage"

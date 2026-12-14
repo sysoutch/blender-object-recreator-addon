@@ -130,6 +130,23 @@ def step_original_shot():
     return STEP_SECONDS
 
 
+def step_packed():
+    """Export once in the Packed format so the result box shows its size."""
+    bpy.context.window_manager.windows[0].scene = bpy.data.scenes["Scene"]
+    bpy.data.scenes["Scene"].object_recreator.encoding = "PACKED"
+    window, area = _window_area()
+    with bpy.context.temp_override(window=window, area=area):
+        bpy.ops.object_recreator.export_file(filepath=EXPORT_PATH.replace(".py", "_packed.py"))
+    _prepare_view()
+    return STEP_SECONDS
+
+
+def step_packed_shot():
+    _shot("07_panel_packed")
+    bpy.data.scenes["Scene"].object_recreator.encoding = "COMPACT"
+    return STEP_SECONDS
+
+
 def step_german():
     view = bpy.context.preferences.view
     view.language = "de_DE"
@@ -151,7 +168,7 @@ def step_quit():
 
 
 STEPS = [step_reset, step_setup, step_panel, step_result, step_file_browser, step_test_scene, step_test_shot,
-         step_test_shot2, step_original_shot, step_german, step_german_shot, step_quit]
+         step_test_shot2, step_original_shot, step_packed, step_packed_shot, step_german, step_german_shot, step_quit]
 
 
 def run_next():

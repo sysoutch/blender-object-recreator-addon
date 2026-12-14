@@ -20,6 +20,9 @@ ENCODING_ITEMS = (
      "Pack large arrays (vertices, UVs, weights) as compressed text: small, fast and exact", 0),
     (opt.ENCODING_READABLE, "Readable",
      "Write every array as a plain Python list: easy to read and edit, but large", 1),
+    (opt.ENCODING_PACKED, "Packed",
+     "Compress the whole build code into one block: smallest file, but only the settings "
+     "at the top stay readable", 2),
 )
 COLLECTION_ITEMS = (
     (opt.COLLECTIONS_KEEP, "Original Collections",
@@ -93,8 +96,13 @@ class ObjectRecreatorSettings(bpy.types.PropertyGroup):
     world: _bool("World", "Also recreate the scene's world (environment lighting)", "world")
 
     # ---- script -------------------------------------------------------------------
-    encoding: EnumProperty(name="Arrays", description="How geometry arrays are written",
+    encoding: EnumProperty(name="Format", description="How the script is written",
                            items=ENCODING_ITEMS, default=_defaults.encoding)
+    skip_defaults: _bool(
+        "Skip Defaults",
+        "Leave out settings that still have the value a new datablock gets anyway: much smaller "
+        "scripts. Turn off to write every setting (safest when the script runs in a Blender "
+        "version whose defaults differ)", "skip_defaults")
     float_precision: IntProperty(
         name="Float Decimals",
         description="Round floats in readable values to this many decimals (0 = exact)",

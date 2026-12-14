@@ -13,9 +13,11 @@ SCOPE_VISIBLE = "VISIBLE"
 SCOPE_COLLECTION = "COLLECTION"
 SCOPE_SCENE = "SCENE"
 
-# How large arrays are written into the script.
+# How the script is written: compressed arrays, plain lists, or the whole
+# build code compressed into one block.
 ENCODING_COMPACT = "COMPACT"
 ENCODING_READABLE = "READABLE"
+ENCODING_PACKED = "PACKED"
 
 # Where recreated objects are linked when the script runs.
 COLLECTIONS_KEEP = "KEEP"
@@ -66,6 +68,7 @@ class ExportOptions:
 
     # Script
     encoding: str = ENCODING_COMPACT
+    skip_defaults: bool = True  # leave out settings still at their default
     float_precision: int = 0  # 0 = exact (repr), otherwise decimals
     collection_mode: str = COLLECTIONS_KEEP
     new_collection_name: str = "Recreated"

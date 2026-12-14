@@ -2,7 +2,7 @@
 
 ADDON_NAME = "Object Recreator"
 AUTHOR = "URage"
-VERSION = (1, 0, 0)
+VERSION = (1, 1, 0)
 WEBSITE = "https://urage.net"
 
 # Operator id prefix (bpy.ops.object_recreator.*) and sidebar tab.

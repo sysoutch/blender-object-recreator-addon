@@ -25,7 +25,7 @@ Surfaces, hair curves and point clouds are written as meshes (*Other Types as Me
 
 ## Install
 
-1. Download `object_recreator-1.0.0.zip` (see *Build* below).
+1. Download `object_recreator-1.1.0.zip` (see *Build* below).
 2. Blender › *Edit › Preferences › Get Extensions* › arrow menu › **Install from Disk…**, pick the zip.
 
 The add-on also installs on older setups as a legacy add-on (*Add-ons › Install…*).
@@ -81,12 +81,31 @@ is skipped and counted, never an error.
 | Materials | Materials, Node Trees | on | |
 | | Images | Embed Packed | *Reference Files*, *Embed Packed* or *Embed All* |
 | | World | off | also rebuild the scene's world |
-| Script | Arrays | Compact | *Compact* packs big arrays as compressed text (small, exact); *Readable* writes plain lists |
+| Script | Format | Compact | *Compact* packs big arrays as compressed text (small, exact); *Readable* writes plain lists; *Packed* compresses all build code and geometry into one block (smallest) |
+| | Skip Defaults | on | leave out settings that still have the value a new datablock gets anyway |
 | | Float Decimals | 0 | round readable floats (0 = exact) |
 | | Target | Original Collections | where the script puts objects |
 | | Clear Scene First | off | script deletes all objects in the scene first |
 | | Select Result | on | select what was recreated |
 | | Note | | extra text for the script header |
+
+### Script size
+
+Measured on the test scene (23 objects of every type, Blender 5.1):
+
+| Format | Skip Defaults on | Skip Defaults off |
+|---|---|---|
+| Readable | 261 KB | 364 KB |
+| Compact | 126 KB | 213 KB |
+| Packed | 42 KB | – |
+
+*Packed* keeps the docstring, `SETTINGS` and `main()` as plain text, so the script is still configured
+and run the same way; only the build code is unreadable. Export again as *Compact* or *Readable* to
+read or edit it. With *Skip Defaults*, a setting is only written when it differs from a freshly created
+datablock, modifier, node or constraint of the same type. Turn it off when a script must also set values
+whose defaults might differ in another Blender version. Choices such as data types, modes and domains
+(enum settings) are always written, because those defaults do change between versions; the tests
+rebuild every version's script in 4.5, 5.0 and 5.1 and require the same result as with every value written.
 
 Preferences (*Edit › Preferences › Add-ons › Object Recreator*): default folder, file name pattern
 (`{name}` = active object or .blend name), show the text block after export, print warnings to the console.

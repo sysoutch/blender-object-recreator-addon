@@ -1,19 +1,28 @@
 """Builds the complete recreation script from the current scene."""
 
+import base64
 import datetime
+import lzma
 import os
 import time
 
 import bpy
 
 from .. import constants
+from .codec import wrap_string
 from .collect import ExportSet
 from .context import ExportContext
 from .exporters import animation, ids, modifiers, nodes, objects
+from .options import ENCODING_PACKED
 from .report import ExportReport
 
 RUNTIME_BEGIN = "# OBJREC-RUNTIME-BEGIN"
 RUNTIME_END = "# OBJREC-RUNTIME-END"
+# Packed format: lzma preset and the file name shown in tracebacks.
+PACK_PRESET = 9 | lzma.PRESET_EXTREME
+PACKED_FILENAME = "<object recreator build code>"
+# Byte length prefix of each block in the packed payload.
+LENGTH_BYTES = 4
 
 
 class NothingToExport(Exception):
@@ -37,29 +46,33 @@ def generate(context, options):
     if not export.objects:
         raise NothingToExport("No supported objects in the chosen scope")
     ctx = ExportContext(context, options, export, report)
-    _write_header(ctx)
+    try:
+        _write_header(ctx)
 
-    # Order matters: every step may only reference datablocks created before it.
-    ids.write_images(ctx)
-    ids.write_fonts(ctx)
-    ids.write_textures(ctx)
-    ids.write_shells(ctx)
-    nodes.write_interfaces(ctx)
-    ids.write_collections(ctx)
-    objects.write_object_data(ctx)
-    objects.write_objects(ctx)
-    nodes.write_tree_contents(ctx)
-    objects.write_bones(ctx)
-    objects.write_parenting(ctx)
-    objects.write_deferred(ctx)
-    objects.write_mesh_object_data(ctx)
-    modifiers.write_modifiers(ctx)
-    modifiers.write_constraints(ctx)
-    objects.write_pose(ctx)
-    objects.write_object_settings(ctx)
-    animation.write_animation(ctx)
-
+        # Order matters: every step may only reference datablocks created before it.
+        ids.write_images(ctx)
+        ids.write_fonts(ctx)
+        ids.write_textures(ctx)
+        ids.write_shells(ctx)
+        nodes.write_interfaces(ctx)
+        ids.write_collections(ctx)
+        objects.write_object_data(ctx)
+        objects.write_objects(ctx)
+        nodes.write_tree_contents(ctx)
+        objects.write_bones(ctx)
+        objects.write_parenting(ctx)
+        objects.write_deferred(ctx)
+        objects.write_mesh_object_data(ctx)
+        modifiers.write_modifiers(ctx)
+        modifiers.write_constraints(ctx)
+        objects.write_pose(ctx)
+        objects.write_object_settings(ctx)
+        animation.write_animation(ctx)
+    finally:
+        ctx.close()
     _write_footer(ctx)
+    if options.encoding == ENCODING_PACKED:
+        _pack(ctx)
     text = ctx.w.text()
     report.size_bytes = len(text.encode("utf-8"))
     report.seconds = time.perf_counter() - started
@@ -104,6 +117,8 @@ def _write_header(ctx):
     w.depth -= 1
     w.line("}")
     w.blank()
+    # Everything from here up to main() is what the Packed format compresses.
+    ctx.pack_start = len(w.lines)
     w.lines.extend(_runtime_source().splitlines())
 
 
@@ -117,6 +132,7 @@ def _write_footer(ctx):
         w.line("(%r, %s)," % (label, name))
     w.depth -= 1
     w.line("]")
+    ctx.pack_end = len(w.lines)
     w.blank(2)
     w.line("def main():")
     w.depth += 1
@@ -128,3 +144,49 @@ def _write_footer(ctx):
     w.blank(2)
     w.line('if __name__ == "__main__":')
     w.line("    main()")
+
+
+def _pack(ctx):
+    """Replace the build code with one compressed block (Packed format).
+
+    The docstring, SETTINGS and main() stay plain text, so the script can still
+    be configured and run like any other. The payload is the build code
+    (helpers, build steps, STEPS) followed by the raw array blocks, each
+    prefixed with its byte length; it is compressed with lzma as a whole.
+    """
+    lines = ctx.w.lines
+    start, end = ctx.pack_start, ctx.pack_end
+    source = ("\n".join(lines[start:end]) + "\n").encode("utf-8")
+    payload = bytearray(_length(source) + source)
+    for blob in ctx.codec.blobs:
+        payload += _length(blob) + blob
+    packed = base64.b85encode(lzma.compress(bytes(payload), preset=PACK_PRESET)).decode("ascii")
+    block = [
+        "# Build code and geometry, compressed (Packed format: %s of Python, %s of arrays)." % (
+            _size(len(source)), _size(len(payload) - len(source) - LENGTH_BYTES)),
+        "# Export again with the Compact or Readable format to read or edit it.",
+        "import base64, lzma",
+        "",
+        "",
+        "def _unpack(data):",
+        "    blocks, position = [], 0",
+        "    while position < len(data):",
+        "        size = int.from_bytes(data[position:position + %d], \"little\")" % LENGTH_BYTES,
+        "        position += %d" % LENGTH_BYTES,
+        "        blocks.append(data[position:position + size])",
+        "        position += size",
+        "    return blocks[0].decode(\"utf-8\"), blocks[1:]",
+        "",
+        "",
+        "_SOURCE, _BLOBS = _unpack(lzma.decompress(base64.b85decode(%s)))" % wrap_string(packed, ""),
+        "exec(compile(_SOURCE, %r, \"exec\"))" % PACKED_FILENAME,
+    ]
+    lines[start:end] = "\n".join(block).splitlines()
+
+
+def _length(data):
+    return len(data).to_bytes(LENGTH_BYTES, "little")
+
+
+def _size(count):
+    return "%.1f KB" % (count / 1024.0)

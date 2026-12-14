@@ -3,7 +3,10 @@
     blender -b --factory-startup --python tests/run_cross_version.py
 
 Every tests/output/<version>/*.py made by another version is rebuilt in an
-empty file; it must finish without errors.
+empty file; it must finish without errors. Scripts that leave default values
+out (full_compact, full_packed) must also rebuild exactly the same scene as
+the script of the same version that writes every value (full_every_value), so
+a default that differs between Blender versions is caught.
 """
 
 import glob
@@ -13,11 +16,53 @@ import sys
 import bpy
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, TESTS_DIR)
+
+import snapshot  # noqa: E402
+
 THIS_VERSION = "%d.%d" % bpy.app.version[:2]
 
 
-def main():
+# Scripts compared with the every-value script of the same version.
+REFERENCE = "full_every_value.py"
+COMPARED = ("full_compact.py", "full_packed.py")
+
+
+def _rebuild(path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    namespace = {"__name__": "__main__", "__file__": path}
+    with open(path, encoding="utf-8") as stream:
+        exec(compile(stream.read(), path, "exec"), namespace)
+    return namespace["LOG"]
+
+
+def compare_with_every_value():
+    """Failures where leaving defaults out changed the rebuilt scene."""
     failures = 0
+    for folder in sorted(glob.glob(os.path.join(TESTS_DIR, "output", "*"))):
+        made_in = os.path.basename(folder)
+        reference = os.path.join(folder, REFERENCE)
+        if made_in == THIS_VERSION or not os.path.isfile(reference):
+            continue
+        _rebuild(reference)
+        expected = snapshot.snapshot()
+        for name in COMPARED:
+            path = os.path.join(folder, name)
+            if not os.path.isfile(path):
+                continue
+            _rebuild(path)
+            problems = snapshot.compare(expected, snapshot.snapshot())
+            failures += bool(problems)
+            print("RESULT %s %s made in %s: %s same as %s%s" % (
+                bpy.app.version_string, "FAIL" if problems else "PASS", made_in, name, REFERENCE,
+                "" if not problems else " (%d differences)" % len(problems)))
+            for problem in problems[:20]:
+                print("   -", problem)
+    return failures
+
+
+def main():
+    failures = compare_with_every_value()
     for path in sorted(glob.glob(os.path.join(TESTS_DIR, "output", "*", "*.py"))):
         made_in = os.path.basename(os.path.dirname(path))
         if made_in == THIS_VERSION:

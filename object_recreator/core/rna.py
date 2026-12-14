@@ -72,13 +72,26 @@ def iter_props(struct, skip=()):
         yield prop
 
 
-def dump(struct, ctx, skip=()):
+# Marks "look the baseline up" for :func:`dump`.
+AUTO = object()
+# Written even when equal to the baseline: enums pick data types, modes and
+# domains that change what a node or modifier is, their defaults do change
+# between Blender versions (Index Switch: FLOAT in 5.1, not in 4.5) and they
+# are short.
+ALWAYS_WRITTEN_TYPES = frozenset({"ENUM"})
+
+
+def dump(struct, ctx, skip=(), base=AUTO):
     """Return ``[(identifier, code)]`` for every writable property of ``struct``.
 
     ID pointers are written as ``_ref(kind, key)`` so they resolve to the
     recreated datablock at run time. Nested structs and collections are left
-    to the specific exporters.
+    to the specific exporters. Values equal to the ones of ``base`` (a freshly
+    created instance, see :mod:`.defaults`) are left out; pass ``base=None``
+    to write everything.
     """
+    if base is AUTO:
+        base = ctx.baseline(struct)
     entries = []
     for prop in iter_props(struct, skip):
         identifier = prop.identifier
@@ -101,13 +114,29 @@ def dump(struct, ctx, skip=()):
             continue
         if prop.is_readonly or _locked(struct, identifier):
             continue
-        if prop.type == "ENUM" and prop.is_enum_flag:
-            value = set(value)
         try:
-            entries.append((identifier, ctx.fmt.value(value)))
+            code = _code(ctx, prop, value)
         except TypeError:
             continue
+        if (base is not None and prop.type not in ALWAYS_WRITTEN_TYPES
+                and code == _base_code(ctx, prop, base)):
+            continue
+        entries.append((identifier, code))
     return entries
+
+
+def _code(ctx, prop, value):
+    if prop.type == "ENUM" and prop.is_enum_flag:
+        value = set(value)
+    return ctx.fmt.value(value)
+
+
+def _base_code(ctx, prop, base):
+    """Formatted value of ``prop`` on the baseline, or None if unavailable."""
+    try:
+        return _code(ctx, prop, getattr(base, prop.identifier))
+    except Exception:
+        return None
 
 
 def iter_ids(struct):

@@ -3,7 +3,7 @@
 Install the zip into a throw-away user folder first (see README > Development):
 
     set BLENDER_USER_RESOURCES=<temp folder>
-    blender --factory-startup --command extension install-file -r user_default -e dist/object_recreator-1.0.0.zip
+    blender --factory-startup --command extension install-file -r user_default -e dist/object_recreator-1.1.0.zip
     blender -b --python tests/run_installed.py
 """
 
@@ -103,6 +103,26 @@ def run_file():
     return "%d objects rebuilt" % count
 
 
+def packed_round_trip():
+    """Export in the Packed format, then run it with Run Script File."""
+    scene_builder.build(reset=False)
+    settings = bpy.context.scene.object_recreator
+    settings.scope = "SCENE"
+    settings.encoding = "PACKED"
+    path = os.path.join(OUT, "packed.py")
+    try:
+        result = bpy.ops.object_recreator.export_file(filepath=path)
+    finally:
+        settings.encoding = "COMPACT"
+    assert result == {"FINISHED"}, result
+    size = os.path.getsize(path)
+    bpy.ops.wm.read_homefile(use_empty=True)
+    result = bpy.ops.object_recreator.run_file(filepath=path)
+    count = len(bpy.context.scene.objects)
+    assert result == {"FINISHED"} and count > 20, (result, count)
+    return "%.1f KB packed script rebuilt %d objects" % (size / 1024.0, count)
+
+
 def nothing_selected():
     bpy.ops.wm.read_homefile(use_empty=True)
     try:
@@ -156,7 +176,8 @@ def disable_enable():
 for name, function in [("enabled", enabled), ("defaults", defaults), ("export_file", export_file),
                        ("export_text", export_text), ("copy_clipboard", copy_clipboard),
                        ("test_scene", test_scene), ("edit_mode_export", edit_mode_export),
-                       ("run_file", run_file), ("nothing_selected", nothing_selected),
+                       ("run_file", run_file), ("packed_round_trip", packed_round_trip),
+                       ("nothing_selected", nothing_selected),
                        ("reset_options", reset_options), ("api_import", api_import),
                        ("translations", translations), ("menus", menus),
                        ("disable_enable", disable_enable)]:

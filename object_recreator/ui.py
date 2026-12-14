@@ -73,6 +73,7 @@ def draw_script(layout, settings):
     column.use_property_split = True
     column.use_property_decorate = False
     column.prop(settings, "encoding")
+    column.prop(settings, "skip_defaults")
     sub = column.column()
     sub.prop(settings, "float_precision")
     column.prop(settings, "collection_mode")

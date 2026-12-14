@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 – 2026-12-14
+
+Smaller scripts.
+
+- *Skip Defaults* (on by default): settings that still have the value a freshly created datablock,
+  modifier, node, socket or constraint gets are left out; enum choices (data types, modes, domains) are
+  always written because their defaults change between Blender versions. The test scene's script shrinks
+  from 213 KB to 126 KB.
+- New *Packed* format: the build code and all geometry are compressed together with lzma into one block,
+  while the header, `SETTINGS` and `main()` stay readable (test scene: 42 KB, from 213 KB).
+- The *Arrays* option is now called *Format*.
+
 ## 1.0.0 – 2026-12-14
 
 First release as a full add-on (replaces the single `ObjectRecreator.py` script, kept in `legacy/`).

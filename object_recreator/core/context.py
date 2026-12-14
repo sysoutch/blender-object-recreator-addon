@@ -1,6 +1,7 @@
 """Shared state passed to every exporter while one script is generated."""
 
 from .codec import ArrayCodec
+from .defaults import Baselines
 from .pyfmt import Formatter
 from .rna import id_kind
 from .writer import INDENT, ScriptWriter
@@ -26,6 +27,20 @@ class ExportContext:
         self.object_data_keys = {}
         # ((kind, key[, attribute]), entries) written once all objects exist.
         self.deferred = []
+        # Line range compressed by the Packed format (set by the generator).
+        self.pack_start = self.pack_end = 0
+        # Fresh instances to compare against when default values are left out.
+        self.baselines = Baselines() if options.skip_defaults else None
+
+    def baseline(self, struct):
+        """Fresh instance like ``struct`` (or None: write every value)."""
+        if self.baselines is None:
+            return None
+        return self.baselines.find(struct)
+
+    def close(self):
+        if self.baselines is not None:
+            self.baselines.close()
 
     # ---- references ---------------------------------------------------------
 

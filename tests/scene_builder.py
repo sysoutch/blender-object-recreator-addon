@@ -28,6 +28,40 @@ def _mesh_object(name, primitive, collection=None, **kwargs):
     return obj
 
 
+def _uv_sphere_object(name, segments, rings):
+    """A UV sphere built from explicit data.
+
+    ``primitive_uv_sphere_add`` does not always produce the same face order in
+    Blender 5.x, which breaks comparisons between two separately built scenes.
+    """
+    import math
+    verts = [(0.0, 0.0, 1.0)]
+    for ring in range(1, rings):
+        theta = math.pi * ring / rings
+        for segment in range(segments):
+            phi = 2.0 * math.pi * segment / segments
+            verts.append((math.sin(theta) * math.cos(phi), math.sin(theta) * math.sin(phi), math.cos(theta)))
+    verts.append((0.0, 0.0, -1.0))
+    bottom = len(verts) - 1
+
+    def ring_vertex(ring, segment):
+        return 1 + (ring - 1) * segments + segment % segments
+    faces = [(0, ring_vertex(1, s), ring_vertex(1, s + 1)) for s in range(segments)]
+    for ring in range(1, rings - 1):
+        faces += [(ring_vertex(ring, s), ring_vertex(ring + 1, s), ring_vertex(ring + 1, s + 1),
+                   ring_vertex(ring, s + 1)) for s in range(segments)]
+    faces += [(ring_vertex(rings - 1, s), bottom, ring_vertex(rings - 1, s + 1)) for s in range(segments)]
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    mesh.from_pydata(verts, [], faces)
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    for loop in mesh.loops:
+        x, y, z = verts[loop.vertex_index]
+        uv_layer.data[loop.index].uv = (0.5 + math.atan2(y, x) / (2.0 * math.pi), 0.5 + z / 2.0)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 def _material_full(image):
     mat = bpy.data.materials.new("FullMaterial")
     mat.use_nodes = True
@@ -374,7 +408,7 @@ def build(reset=True):
     lattice = _link(bpy.data.objects.new("Lattice", lattice_data))
     lattice.location = (8.0, 4.0, 0.0)
     lattice_data.points[1].co_deform.z += 0.4
-    deformed = _mesh_object("LatticeSphere", bpy.ops.mesh.primitive_uv_sphere_add, segments=12, ring_count=6)
+    deformed = _uv_sphere_object("LatticeSphere", segments=12, rings=6)
     deformed.location = (8.0, 4.0, 0.0)
     lattice_mod = deformed.modifiers.new("Lattice", "LATTICE")
     lattice_mod.object = lattice

@@ -21,6 +21,7 @@ sys.path[:0] = [REPO_DIR, TESTS_DIR]
 import object_recreator  # noqa: E402
 import scene_builder  # noqa: E402
 import snapshot  # noqa: E402
+from object_recreator.core.defaults import TEMP_NAME  # noqa: E402
 from object_recreator.core.generator import generate  # noqa: E402
 from object_recreator.core.options import ExportOptions  # noqa: E402
 
@@ -49,18 +50,37 @@ def _rebuild(path):
     return _run_script(path)
 
 
+def _leftover_baselines():
+    """Temporary baseline datablocks still in the file (must be none)."""
+    found = []
+    for attr in dir(bpy.data):
+        collection = getattr(bpy.data, attr, None)
+        if isinstance(collection, bpy.types.bpy_prop_collection):
+            try:
+                found += ["%s:%s" % (attr, idb.name) for idb in collection
+                          if getattr(idb, "name", "").startswith(TEMP_NAME)]
+            except TypeError:
+                continue
+    return found
+
+
 def check_full(name, **option_overrides):
     """Everything in the scene must come back identical."""
     scene_builder.build()
     expected = snapshot.snapshot()
     options = ExportOptions(scope="SCENE", world=True, **option_overrides)
     text, report = generate(bpy.context, options)
+    problems = ["baseline datablock left behind: %s" % item for item in _leftover_baselines()]
+    if snapshot.snapshot() != expected:
+        problems.append("exporting changed the scene")
     path = os.path.join(OUTPUT_DIR, name + ".py")
     with open(path, "w", encoding="utf-8") as stream:
         stream.write(text)
+    if options.encoding == "PACKED" and ("def build_" in text or "SETTINGS = {" not in text):
+        problems.append("packed script must hide build code and keep SETTINGS readable")
     log = _rebuild(path)
     actual = snapshot.snapshot()
-    problems = snapshot.compare(expected, actual)
+    problems += snapshot.compare(expected, actual)
     return problems, report, log
 
 
@@ -158,6 +178,8 @@ VARIANTS = (
     ("registration", check_addon_registration),
     ("full_compact", lambda: check_full("full_compact")),
     ("full_readable", lambda: check_full("full_readable", encoding="READABLE")),
+    ("full_packed", lambda: check_full("full_packed", encoding="PACKED")),
+    ("full_every_value", lambda: check_full("full_every_value", skip_defaults=False)),
     ("apply_modifiers", check_apply_modifiers),
     ("selected_new_collection", check_selection_and_new_collection),
     ("options_off", check_options_off),

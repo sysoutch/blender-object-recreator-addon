@@ -65,9 +65,16 @@ def _ref(kind, key):
 
 
 def _A(typecode, data):
-    """Decode an array packed as zlib-compressed base85 (little endian)."""
+    """Decode an array packed as zlib-compressed base85 (little endian).
+
+    In the Packed format ``data`` is instead the index of a raw block in
+    ``_BLOBS``, which the plain part of the script unpacked.
+    """
     values = array.array(typecode)
-    values.frombytes(zlib.decompress(base64.b85decode(data)))
+    if isinstance(data, int):
+        values.frombytes(_BLOBS[data])
+    else:
+        values.frombytes(zlib.decompress(base64.b85decode(data)))
     if sys.byteorder != "little":
         values.byteswap()
     return values

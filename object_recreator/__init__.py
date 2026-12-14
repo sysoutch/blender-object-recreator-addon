@@ -8,7 +8,7 @@ node trees, node groups, collections, parenting, armatures and animation.
 bl_info = {
     "name": "Object Recreator",
     "author": "URage",
-    "version": (1, 0, 0),
+    "version": (1, 1, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > Recreator, File > Export > Recreation Script (.py)",
     "description": "Export objects as a Python script that recreates them in any Blender",

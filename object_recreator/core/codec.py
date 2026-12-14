@@ -2,7 +2,10 @@
 
 Compact mode packs the raw little-endian bytes, compresses them with zlib and
 writes them as base85 text (``_A("f", "...")``), which keeps large meshes
-small and exact. Readable mode writes plain Python lists.
+small and exact. Readable mode writes plain Python lists. Packed mode keeps
+the raw bytes in :attr:`ArrayCodec.blobs` (``_A("f", 3)``): the generator
+compresses them together with the build code, which compresses far better
+than compressing each array on its own.
 """
 
 import array
@@ -10,7 +13,7 @@ import base64
 import sys
 import zlib
 
-from .options import ENCODING_COMPACT
+from .options import ENCODING_COMPACT, ENCODING_PACKED, ENCODING_READABLE
 
 # Arrays shorter than this are always written as plain lists: packing tiny
 # arrays makes the script harder to read and is not smaller.
@@ -23,7 +26,9 @@ ZLIB_LEVEL = 9
 class ArrayCodec:
     def __init__(self, formatter, encoding=ENCODING_COMPACT):
         self.formatter = formatter
-        self.compact = encoding == ENCODING_COMPACT
+        self.compact = encoding != ENCODING_READABLE
+        self.raw = encoding == ENCODING_PACKED
+        self.blobs = []  # raw array bytes of the Packed format
 
     def encode(self, values, typecode, indent=""):
         """Return source code that evaluates to a flat sequence of ``values``.
@@ -38,6 +43,9 @@ class ArrayCodec:
         if sys.byteorder != "little":
             values = array.array(typecode, values)
             values.byteswap()
+        if self.raw:
+            self.blobs.append(values.tobytes())
+            return '_A("%s", %d)' % (typecode, len(self.blobs) - 1)
         packed = base64.b85encode(zlib.compress(values.tobytes(), ZLIB_LEVEL)).decode("ascii")
         return '_A("%s", %s)' % (typecode, wrap_string(packed, indent))
 

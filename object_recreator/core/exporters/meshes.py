@@ -137,9 +137,14 @@ def write_mesh(ctx, mesh, key, name=None):
         if keys:
             w.line("_mats(me, %r)" % keys)
 
+    base = ctx.baseline(mesh)
     settings = [(name, ctx.v(getattr(mesh, name))) for name in MESH_SETTINGS
                 if hasattr(mesh, name) and not mesh.is_property_readonly(name)]
-    w.line("_props(me, %s)" % ctx.dict_code(settings))
+    if base is not None:
+        settings = [(name, code) for name, code in settings
+                    if not hasattr(base, name) or ctx.v(getattr(base, name)) != code]
+    if settings:
+        w.line("_props(me, %s)" % ctx.dict_code(settings))
     w.end_step()
     ctx.report.count("meshes")
 
