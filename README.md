@@ -25,7 +25,7 @@ Surfaces, hair curves and point clouds are written as meshes (*Other Types as Me
 
 ## Install
 
-1. Download `object_recreator-1.1.0.zip` (see *Build* below).
+1. Download `object_recreator-1.1.0.zip` from [Releases](https://github.com/sysoutch/blender-object-recreator-addon/releases/latest) (or build it, see *Build* below).
 2. Blender › *Edit › Preferences › Get Extensions* › arrow menu › **Install from Disk…**, pick the zip.
 
 The add-on also installs on older setups as a legacy add-on (*Add-ons › Install…*).
