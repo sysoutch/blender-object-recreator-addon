@@ -10,7 +10,7 @@ website = "https://urage.net"
 
 blender_version_min = "4.2.0"
 
-license = ["SPDX:GPL-3.0-or-later"]
+license = ["SPDX:MIT"]
 copyright = ["2026 URage"]
 tags = ["Import-Export", "Object", "Development"]
 

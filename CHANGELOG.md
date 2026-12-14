@@ -13,6 +13,7 @@ Smaller scripts.
 - The *Arrays* option is now called *Format*.
 - The panel now lives in the **URage** sidebar tab, together with the other URage add-ons.
 - README with screenshots.
+- License changed from GPL-3.0-or-later to MIT.
 
 ## 1.0.0 – 2026-12-14
 

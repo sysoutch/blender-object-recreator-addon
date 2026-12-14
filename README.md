@@ -168,4 +168,6 @@ blender --command extension build --source-dir object_recreator --output-dir dis
 
 ## License
 
-GPL-3.0-or-later. © 2026 URage · [urage.net](https://urage.net)
+MIT (see [LICENSE](LICENSE)). © 2026 URage · [urage.net](https://urage.net)
+
+Scripts you export with the add-on are yours: use and share them under any terms you like.
