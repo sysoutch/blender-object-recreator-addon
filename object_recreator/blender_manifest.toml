@@ -1,0 +1,26 @@
+schema_version = "1.0.0"
+
+id = "object_recreator"
+version = "1.0.0"
+name = "Object Recreator"
+tagline = "Save objects as a Python script that rebuilds them anywhere"
+maintainer = "URage"
+type = "add-on"
+website = "https://urage.net"
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 URage"]
+tags = ["Import-Export", "Object", "Development"]
+
+[permissions]
+files = "Write recreation scripts and read images to embed"
+clipboard = "Copy recreation scripts to the clipboard"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+  "/.git/",
+]
